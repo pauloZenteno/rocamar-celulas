@@ -1,0 +1,8 @@
+# Dependencias de Node
+node_modules/
+
+# Archivos de entorno (Contraseñas y JWT)
+.env
+
+# Archivos del sistema operativo (Mac)
+.DS_Store

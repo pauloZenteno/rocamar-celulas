@@ -3,21 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rocamar | Panel de Células</title>
+    <title>Células Rocamar</title>
+    <link rel="icon" type="image/png" href="img/Rocamar_Blanco.png">
+    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Playball&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
 
-    <!-- Pantalla de Login -->
+    <!-- PANTALLA DE LOGIN -->
     <div id="login-container" class="layout-center">
         <div class="login-card">
-            <div class="brand-logo">RC</div>
-            <h2>Acceso Jefatura</h2>
-            <p class="subtitle">Ingresa tus credenciales para administrar las células.</p>
-            
+            <div class="rocamar-logo-container">
+                <img src="img/RocamarLogo.png" alt="Logo Rocamar" class="logo-login">
+            </div>
+            <p class="subtitle">Ingresa tus credenciales para administrar.</p>
             <form id="login-form">
                 <div class="input-group">
                     <label for="usuario">Usuario</label>
@@ -27,53 +30,240 @@
                     <label for="password">Contraseña</label>
                     <input type="password" id="password" placeholder="••••••••" required>
                 </div>
-                <button type="submit" class="btn-primary">Iniciar Sesión</button>
+                <button type="submit" class="btn-primary" style="width: 100%;">Iniciar Sesión</button>
             </form>
             <p id="login-error" class="error-msg"></p>
         </div>
     </div>
 
-    <!-- Pantalla del Dashboard -->
-    <div id="dashboard-container" class="dashboard-layout hidden">
-        <header class="topbar">
-            <div class="brand">
-                <div class="brand-logo-small">RC</div>
-                <h1>Células Rocamar</h1>
+    <!-- PANTALLA PRINCIPAL ERP -->
+    <div id="dashboard-container" class="app-layout hidden">
+        
+        <!-- MENÚ LATERAL (SIDEBAR) -->
+        <aside class="sidebar">
+            <div class="sidebar-header" style="justify-content: center; padding: 40px 24px 20px;">
+                <!-- Contenedor del logo simplificado, el CSS controla el tamaño -->
+                <img src="img/RocamarLogo.png" alt="Rocamar" class="sidebar-logo">
             </div>
-            <div class="user-profile">
-                <div class="avatar" id="user-avatar">AD</div>
-                <div class="user-details">
-                    <span id="user-name" class="name">Admin</span>
-                    <span class="role">Jefe de Mesa</span>
-                </div>
-                <button id="logout-btn" class="btn-icon" title="Cerrar Sesión">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            
+            <nav class="sidebar-nav">
+                <p class="nav-section-title">APOSTOLADO</p>
+                <button class="nav-item active" data-target="modulo-celulas">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    Gestión de Células
                 </button>
-            </div>
-        </header>
 
-        <main class="dashboard-content">
-            <div class="section-header-flex">
-                <div>
-                    <h2>Células Activas</h2>
-                    <p>Monitorea el progreso y registra las asistencias semanales.</p>
+                <p class="nav-section-title">ROCAMERCH</p>
+                <button class="nav-item" data-target="modulo-pos">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                    Punto de Venta
+                </button>
+                <button class="nav-item" data-target="modulo-inventario">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                    Inventario
+                </button>
+                <button class="nav-item" data-target="modulo-finanzas">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                    Flujo de Caja
+                </button>
+            </nav>
+
+            <div class="sidebar-footer" style="flex-direction: column; gap: 15px; align-items: flex-start;">
+                <div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 8px; color: var(--text-muted);">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                        <span style="font-size: 0.85rem; font-weight: 700;">Modo Oscuro</span>
+                    </div>
+                    <label class="theme-switch">
+                        <input type="checkbox" id="theme-checkbox">
+                        <span class="slider round"></span>
+                    </label>
                 </div>
-                <button id="open-modal-btn" class="btn-primary btn-action">+ Nueva Célula</button>
+                
+                <div style="width: 100%; height: 1px; background: var(--border);"></div>
+                
+                <div class="user-profile-compact" style="width: 100%; justify-content: space-between;">
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <div class="avatar" id="user-avatar">AD</div>
+                        <div class="user-info">
+                            <span id="user-name" class="name">Admin</span>
+                            <span class="role">Jefe de Mesa</span>
+                        </div>
+                    </div>
+                    <button id="logout-btn" class="btn-icon-small" title="Cerrar Sesión" style="background: transparent;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                    </button>
+                </div>
             </div>
+        </aside>
 
-            <!-- Buscador -->
-            <div class="search-container">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="search-input" class="search-input" placeholder="Buscar por nombre o apellido...">
-            </div>
+        <!-- ÁREA CENTRAL DE TRABAJO -->
+        <main class="main-content">
+            
+            <!-- MÓDULO 1: CÉLULAS -->
+            <section id="modulo-celulas" class="modulo active">
+                <header class="modulo-header">
+                    <div>
+                        <h1 class="modern-title">Gestión de <span class="font-cursive">Células</span></h1>
+                        <p style="font-family: 'Montserrat', sans-serif; color: var(--text-muted); margin-top: 4px;">Monitorea el progreso y registra asistencias semanales.</p>
+                    </div>
+                </header>
 
-            <div id="celulas-grid" class="grid-layout">
-                <!-- Tarjetas inyectadas por JS -->
-            </div>
+                <div class="modulo-body">
+                    <div class="controls-bar">
+                        <div class="search-container">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" id="search-input" class="search-input" placeholder="Buscar por nombre...">
+                        </div>
+                        <select id="filter-auxiliar" class="filter-select"><option value="">Todos los Auxiliares</option></select>
+                        <select id="filter-periodo" class="filter-select"><option value="">Todos los Periodos</option></select>
+                        <select id="sort-select" class="filter-select">
+                            <option value="alfabetico">Alfabético (A-Z)</option>
+                            <option value="recientes">Más recientes primero</option>
+                            <option value="antiguos">Más antiguos primero</option>
+                            <option value="reuniones">Por núm. de reuniones</option>
+                        </select>
+                        
+                        <div class="action-buttons">
+                            <button onclick="generarReporteGlobal()" class="btn-secondary" style="display: flex; align-items: center; gap: 8px;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Reporte Global
+                            </button>
+                            <button id="open-modal-btn" class="btn-primary">+ Nueva Célula</button>
+                        </div>
+                    </div>
+                    <div id="celulas-grid" class="grid-layout"></div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 2: PUNTO DE VENTA (SESIONES POR STAND) -->
+            <section id="modulo-pos" class="modulo hidden">
+                <header class="modulo-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h1 class="modern-title">Punto de <span class="title-gradient">Venta</span></h1>
+                        <p id="pos-status-text" style="color: var(--text-muted); margin-top: 4px;">Abre un stand para comenzar a registrar ventas.</p>
+                    </div>
+                    <button id="btn-toggle-stand" class="btn-primary hidden" onclick="procesarCierreStand()" style="background: var(--accent);">Cerrar Stand y Hacer Corte</button>
+                </header>
+
+                <div class="modulo-body">
+                    <!-- PANTALLA 1: Configurar Stand -->
+                    <div id="pos-setup" class="card" style="max-width: 500px; margin: 80px auto; padding: 50px; text-align: center;">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 20px;"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--text-main); margin-bottom: 10px;">Nueva Sesión de Venta</h2>
+                        <p style="color: var(--text-muted); margin-bottom: 30px; font-size: 0.95rem;">Asigna un nombre al núcleo o stand para organizar tu corte de caja y rastrear los ingresos fácilmente.</p>
+                        <div class="input-group" style="margin-bottom: 25px;">
+                            <input type="text" id="nombre-stand" placeholder="Ej. Núcleo Bienvenida" class="search-input" style="text-align: center; font-size: 1.1rem; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg-body);" required>
+                        </div>
+                        <button class="btn-primary" style="width: 100%; padding: 16px; font-size: 1.05rem; border-radius: var(--radius-pill);" onclick="iniciarStand()">Comenzar a Vender</button>
+                    </div>
+
+                    <!-- PANTALLA 2: Stand Activo -->
+                    <div id="pos-active" class="hidden">
+                        <div id="pos-grid" class="pos-grid" style="margin-bottom: 40px;"></div>
+                        
+                        <div style="display: flex; gap: 20px; align-items: flex-start;">
+                            <div style="flex: 3; overflow-x: auto; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-md);">
+                                <table class="modern-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Modelo</th>
+                                            <th>Talla</th>
+                                            <th>Cant.</th>
+                                            <th>Forma de pago</th>
+                                            <th>Total</th>
+                                            <th>Pagó</th>
+                                            <th>Nota</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabla-stand"></tbody>
+                                </table>
+                            </div>
+                            
+                            <div class="pos-summary-card card" style="flex: 1; padding: 25px; position: sticky; top: 100px;">
+                                <h3 style="margin-bottom: 15px; font-size: 1.1rem; font-weight: 800; text-align: center; color: var(--text-main);">RESUMEN DEL STAND</h3>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem; font-weight: 600;"><span>Piezas vendidas</span><b id="res-piezas">0</b></div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem; font-weight: 600;"><span>Cobrado Efectivo</span><b id="res-efectivo">$0.00</b></div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem; font-weight: 600;"><span>Cobrado Transf.</span><b id="res-transf">$0.00</b></div>
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.95rem; font-weight: 700; color: var(--accent);"><span>Pendiente por cobrar</span><b id="res-pendiente" style="color: var(--accent);">$0.00</b></div>
+                                <hr style="border: none; border-top: 2px dashed var(--border); margin: 15px 0;">
+                                <div style="display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 800; color: var(--text-main);"><span>Total registrado</span><b id="res-total">$0.00</b></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 3: INVENTARIO -->
+            <section id="modulo-inventario" class="modulo hidden">
+                <header class="modulo-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h1 class="modern-title">Inventario de <span class="title-gradient">Mercancía</span></h1>
+                        <p style="color: var(--text-muted); margin-top: 4px;">Administra el catálogo y el stock disponible.</p>
+                    </div>
+                    <button class="btn-primary" onclick="abrirModalCompra()">+ Registrar Compra</button>
+                </header>
+                <div class="modulo-body">
+                    <div id="inventario-grid" class="pos-grid"></div>
+                </div>
+            </section>
+
+            <!-- MÓDULO 4: FINANZAS -->
+            <section id="modulo-finanzas" class="modulo hidden">
+                <header class="modulo-header">
+                    <h1 class="modern-title">Flujo de <span class="title-gradient">Caja</span></h1>
+                    <p style="color: var(--text-muted); margin-top: 4px;">Balance general, ingresos por merch y egresos de la mesa.</p>
+                </header>
+                <div class="modulo-body">
+                    <div style="display: flex; gap: 20px; margin-bottom: 30px;">
+                        <div class="card" style="flex: 1; padding: 25px; flex-direction: row; align-items: center; justify-content: space-between;">
+                            <span class="stat-item"><span class="label">Ingresos Totales</span></span>
+                            <span id="finanzas-ingresos" style="font-size: 2.5rem; font-weight: 800; color: var(--primary);">$0.00</span>
+                        </div>
+                        <div class="card" style="flex: 1; padding: 25px; flex-direction: row; align-items: center; justify-content: space-between;">
+                            <span class="stat-item"><span class="label">Transacciones</span></span>
+                            <span id="finanzas-movimientos" style="font-size: 2.5rem; font-weight: 800; color: var(--text-main);">0</span>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-bottom: 15px; font-size: 1.2rem; font-weight: 800; color: var(--accent);">Cuentas por Cobrar (Pagos Pendientes)</h3>
+                    <div style="margin-bottom: 40px; box-shadow: var(--shadow-md); border-radius: var(--radius-lg); overflow: hidden;">
+                        <table class="modern-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Descripción / Nota</th>
+                                    <th>Monto Pendiente</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-pendientes">
+                                <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No hay deudas pendientes.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3 style="margin-bottom: 15px; font-size: 1.2rem; font-weight: 800; color: var(--text-main);">Historial General de Caja</h3>
+                    <div style="box-shadow: var(--shadow-md); border-radius: var(--radius-lg); overflow: hidden;">
+                        <table class="modern-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Descripción</th>
+                                    <th>Método de Pago</th>
+                                    <th>Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-finanzas"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 
-    <!-- Modal para Nueva Célula -->
+    <!-- MODALES DE CÉLULAS -->
     <div id="modal-celula" class="modal-overlay hidden">
         <div class="modal-card">
             <div class="modal-header">
@@ -83,13 +273,16 @@
             <form id="form-nueva-celula">
                 <div class="input-group">
                     <label for="auxiliar-select">Auxiliar a Cargo</label>
-                    <select id="auxiliar-select" class="date-input" style="width: 100%;" required>
-                        <option value="">Selecciona un auxiliar...</option>
-                    </select>
+                    <select id="auxiliar-select" class="date-input" style="width: 100%;" required><option value="">Selecciona un auxiliar...</option></select>
                 </div>
                 <div class="input-group">
-                    <label for="periodo-input">Periodo de Formación</label>
-                    <input type="text" id="periodo-input" placeholder="Ej. AGO-26" class="date-input" style="width: 100%;" required>
+                    <label>Periodo de Formación</label>
+                    <div class="periodo-row">
+                        <select id="mes-select" class="date-input" required>
+                            <option value="">Mes</option><option value="ENE">ENE</option><option value="FEB">FEB</option><option value="MAR">MAR</option><option value="ABR">ABR</option><option value="MAY">MAY</option><option value="JUN">JUN</option><option value="JUL">JUL</option><option value="AGO">AGO</option><option value="SEP">SEP</option><option value="OCT">OCT</option><option value="NOV">NOV</option><option value="DIC">DIC</option>
+                        </select>
+                        <select id="anio-select" class="date-input" required><option value="">Año</option></select>
+                    </div>
                 </div>
                 <div class="input-group">
                     <label for="fecha-inicial-input">Fecha de Primera Reunión</label>
@@ -103,7 +296,6 @@
         </div>
     </div>
 
-    <!-- Modal para Agregar Reunión -->
     <div id="modal-agregar-reunion" class="modal-overlay hidden">
         <div class="modal-card">
             <div class="modal-header">
@@ -123,7 +315,6 @@
         </div>
     </div>
 
-    <!-- Modal Historial de Reuniones -->
     <div id="modal-historial" class="modal-overlay hidden">
         <div class="modal-card">
             <div class="modal-header">
@@ -131,14 +322,166 @@
                 <button id="close-historial-btn" class="btn-close">&times;</button>
             </div>
             <div class="historial-content">
-                <ul id="lista-reuniones" class="timeline-list">
-                    <!-- Las fechas se inyectan aquí -->
-                </ul>
+                <ul id="lista-reuniones" class="timeline-list"></ul>
                 <p id="historial-vacio" class="text-muted hidden" style="text-align: center; margin: 20px 0;">No hay reuniones registradas.</p>
             </div>
         </div>
     </div>
 
+    <!-- MODALES DE MERCANCÍA -->
+    <div id="modal-editar-stock" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Editar Inventario: <span id="edit-stock-name" style="color: var(--primary);"></span></h3>
+                <button onclick="cerrarModalStock()" class="btn-close">&times;</button>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">Ajusta las cantidades reales. Esta acción NO afecta el dinero en caja.</p>
+            <form id="form-editar-stock">
+                <div class="size-grid" id="edit-stock-inputs" style="margin-bottom: 25px;"></div>
+                <div class="modal-footer">
+                    <button type="button" onclick="cerrarModalStock()" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-primary">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modal-compra" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 550px;">
+            <div class="modal-header">
+                <h3>Registrar Nueva Compra</h3>
+                <button onclick="cerrarModalCompra()" class="btn-close">&times;</button>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">Suma el nuevo inventario y descuenta el costo total de la caja.</p>
+            <form id="form-compra-proveedor">
+                <div class="input-group">
+                    <label>Diseño a surtir</label>
+                    <select id="compra-diseno-select" class="filter-select" style="width: 100%;" onchange="seleccionarDisenoCompra()" required>
+                        <option value="">Selecciona un diseño...</option>
+                    </select>
+                </div>
+                <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 10px;">Piezas recibidas por talla:</label>
+                <div class="size-grid" id="compra-stock-inputs" style="margin-bottom: 20px;"></div>
+                <div class="input-group">
+                    <label>Costo Total (Se restará de la caja)</label>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 1.5rem; font-weight: 800; color: var(--text-muted);">$</span>
+                        <input type="number" id="compra-costo" placeholder="0.00" step="0.01" style="font-size: 1.2rem; font-weight: 800; color: var(--accent);" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" onclick="cerrarModalCompra()" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-primary">Registrar y Descontar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Agregar Fila al Stand (POS) -->
+    <div id="modal-venta-fila" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Agregar a la Tabla</h3>
+                <button onclick="cerrarModalVentaFila()" class="btn-close">&times;</button>
+            </div>
+            <div style="background: var(--bg-body); padding: 15px; border-radius: 8px; margin-bottom: 20px; border: none;">
+                <span id="fila-producto-nombre" style="font-weight: 800; font-size: 1.1rem; color: var(--text-main);"></span> - Talla: <span id="fila-producto-talla" style="font-weight: 800; color: var(--primary);"></span>
+            </div>
+            <form id="form-venta-fila">
+                <input type="hidden" id="fila-id-producto">
+                <input type="hidden" id="fila-precio">
+                
+                <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+                    <div class="input-group" style="flex: 1;">
+                        <label>Cantidad</label>
+                        <input type="number" id="fila-cantidad" value="1" min="1" class="date-input" required>
+                    </div>
+                    <div class="input-group" style="flex: 2;">
+                        <label>¿Ya Pagó?</label>
+                        <select id="fila-pago" class="filter-select" style="width: 100%; border-color: var(--primary);">
+                            <option value="Sí">Sí, cobrado</option>
+                            <option value="No">No, pendiente por cobrar</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="input-group" id="fila-metodo-container" style="margin-bottom: 15px;">
+                    <label>Forma de Pago</label>
+                    <select id="fila-metodo" class="filter-select" style="width: 100%;">
+                        <option value="efectivo">Efectivo</option>
+                        <option value="transferencia">Transferencia</option>
+                        <option value="tarjeta">Tarjeta</option>
+                    </select>
+                </div>
+
+                <div class="input-group" style="margin-bottom: 25px;">
+                    <label>Nota (Opcional)</label>
+                    <input type="text" id="fila-nota" placeholder="Ej. Mau guerrero paga el miercoles" class="date-input" style="width: 100%;">
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" onclick="cerrarModalVentaFila()" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-primary">Registrar Fila</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Saldar una Deuda Pendiente -->
+    <div id="modal-cobrar-pendiente" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>Saldar Cuenta</h3>
+                <button onclick="cerrarModalCobrarPendiente()" class="btn-close">&times;</button>
+            </div>
+            <p id="cobrar-desc" style="font-weight: 700; margin-bottom: 10px; color: var(--text-main);"></p>
+            <p style="font-size: 1.8rem; font-weight: 800; color: var(--accent); margin-bottom: 20px;" id="cobrar-monto"></p>
+            <form id="form-cobrar-pendiente">
+                <input type="hidden" id="cobrar-id">
+                <div class="input-group" style="margin-bottom: 25px;">
+                    <label>¿Cómo te pagaron?</label>
+                    <select id="cobrar-metodo" class="filter-select" style="width: 100%;" required>
+                        <option value="efectivo">Efectivo</option>
+                        <option value="transferencia">Transferencia</option>
+                        <option value="tarjeta">Tarjeta</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" onclick="cerrarModalCobrarPendiente()" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-primary">Registrar Pago</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- PLANTILLA OCULTA: REPORTE GLOBAL CÉLULAS -->
+    <div id="export-container" style="position: absolute; top: 0; left: 0; z-index: -1000; opacity: 0; pointer-events: none;">
+        <div id="global-report" class="global-report">
+            <div class="report-header">
+                <div class="header-left">
+                    <img src="img/RocamarLogo.png" alt="Rocamar" class="report-logo-img">
+                    <div class="header-titles">
+                        <h2 class="report-title">Leaderboard de <span class="font-cursive">Células</span></h2>
+                        <p id="report-date" class="report-date">Fecha</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="metric-pill">
+                        <span id="rep-total-reu" class="metric-value">0</span>
+                        <span class="metric-label">Reuniones<br>Totales</span>
+                    </div>
+                </div>
+            </div>
+            <div class="report-body">
+                <ul id="report-list" class="report-list"></ul>
+            </div>
+            <div class="report-footer">
+                Generado automáticamente • Panel Oficial Rocamar
+            </div>
+        </div>
+    </div>
+
     <script src="js/app.js"></script>
+    <script src="js/merch.js"></script>
 </body>
 </html>

@@ -12,5 +12,8 @@ router.post('/corte-caja', merchController.registrarCorteCaja);
 // Rutas de Cuentas por Cobrar
 router.get('/pendientes', merchController.getPendientes);
 router.put('/pendientes/:id', merchController.pagarPendiente);
+router.post('/disenos', merchController.crearDiseno);
+router.put('/disenos/:nombre_original', merchController.editarDiseno);
+router.get('/transaccion/:id', merchController.getDetallesTransaccion);
 
 module.exports = router;

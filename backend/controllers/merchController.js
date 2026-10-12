@@ -1,4 +1,6 @@
 const pool = require('../config/db');
+const fs = require('fs');
+const path = require('path');
 
 // 1. Obtener catálogo e inventario
 exports.getProductos = async (req, res) => {
@@ -15,7 +17,6 @@ exports.getProductos = async (req, res) => {
 exports.registrarVenta = async (req, res) => {
     const { items, metodo_pago, descripcion } = req.body;
     
-    // items debe ser un array: [{ producto_id: 1, cantidad: 2, precio_unitario: 250 }, ...]
     if (!items || items.length === 0) {
         return res.status(400).json({ error: 'El carrito está vacío' });
     }
@@ -23,12 +24,10 @@ exports.registrarVenta = async (req, res) => {
     const client = await pool.connect();
 
     try {
-        await client.query('BEGIN'); // Iniciar transacción
+        await client.query('BEGIN');
 
-        // A. Calcular el total de la venta
         const totalVenta = items.reduce((sum, item) => sum + (item.cantidad * item.precio_unitario), 0);
 
-        // B. Registrar el ingreso en flujo_caja
         const resCaja = await client.query(
             `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) 
              VALUES ($1, $2, $3, $4) RETURNING id`,
@@ -36,27 +35,24 @@ exports.registrarVenta = async (req, res) => {
         );
         const transaccionId = resCaja.rows[0].id;
 
-        // C. Registrar detalles y descontar stock
         for (const item of items) {
-            // Insertar detalle
             await client.query(
                 `INSERT INTO detalles_venta (transaccion_id, producto_id, cantidad, precio_unitario) 
                  VALUES ($1, $2, $3, $4)`,
                 [transaccionId, item.producto_id, item.cantidad, item.precio_unitario]
             );
 
-            // Descontar inventario
             await client.query(
                 `UPDATE productos SET stock_disponible = stock_disponible - $1 WHERE id = $2`,
                 [item.cantidad, item.producto_id]
             );
         }
 
-        await client.query('COMMIT'); // Confirmar transacción
+        await client.query('COMMIT');
         res.status(201).json({ message: 'Venta registrada exitosamente', transaccion_id: transaccionId });
 
     } catch (error) {
-        await client.query('ROLLBACK'); // Revertir todo en caso de error
+        await client.query('ROLLBACK');
         console.error('Error al procesar la venta:', error);
         res.status(500).json({ error: 'Error procesando la transacción' });
     } finally {
@@ -77,7 +73,7 @@ exports.getFlujoCaja = async (req, res) => {
 
 // 4. Ajustar stock manualmente (Edición por corrección, no afecta dinero)
 exports.ajustarStock = async (req, res) => {
-    const { ajustes } = req.body; // Espera un array: [{ id: 1, nuevo_stock: 10 }, ...]
+    const { ajustes } = req.body; 
     const client = await pool.connect();
     
     try {
@@ -107,14 +103,12 @@ exports.registrarCompra = async (req, res) => {
     try {
         await client.query('BEGIN');
 
-        // A. Registrar el EGRESO en el flujo de caja (el monto se guarda en NEGATIVO)
         await client.query(
             `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) 
              VALUES ($1, $2, $3, $4)`,
             ['compra_stock', -Math.abs(costo_total), 'transferencia', descripcion || 'Pago a Proveedor (Nueva Mercancía)']
         );
 
-        // B. Sumar el nuevo stock a los productos existentes
         for (const item of items) {
             if (item.cantidad_agregada > 0) {
                 await client.query(
@@ -135,7 +129,7 @@ exports.registrarCompra = async (req, res) => {
     }
 };
 
-// 6. Cierre de Stand (Corte de Caja Masivo)
+// 6. Cierre de Stand (Corte de Caja Masivo con Diseño Limpio)
 exports.registrarCorteCaja = async (req, res) => {
     const { nombre_stand, ventas } = req.body;
     if (!ventas || ventas.length === 0) return res.status(400).json({ error: 'El stand no tiene ventas' });
@@ -144,34 +138,46 @@ exports.registrarCorteCaja = async (req, res) => {
     try {
         await client.query('BEGIN');
 
+        // 1. Calcular el Total Global del Stand (Solo cobrado, lo pendiente va aparte si quieres, o todo junto)
+        // Para mantenerlo limpio, registraremos TODO el valor del stand en un solo movimiento.
+        let totalStand = 0;
+        ventas.forEach(v => totalStand += (v.cantidad * v.precio_unitario));
+
+        // 2. Insertar UN SOLO registro maestro en el Flujo de Caja
+        const resCaja = await client.query(
+            `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) 
+             VALUES ($1, $2, $3, $4) RETURNING id`,
+            ['venta_merch', totalStand, 'mixto', nombre_stand] // El nombre del stand queda limpio
+        );
+        
+        const transaccionId = resCaja.rows[0].id;
+
+        // 3. Insertar el desglose en detalles_venta y descontar stock
         for (const v of ventas) {
-            const total = v.cantidad * v.precio_unitario;
-            
-            // Construimos la descripción exacta para el flujo de caja
             const estadoPago = v.pago === 'No' ? 'PENDIENTE' : 'PAGADO';
-            const notaStr = v.nota ? ` | Nota: ${v.nota}` : '';
-            const desc = `[Stand: ${nombre_stand}] ${v.nombre} (${v.talla}) - ${estadoPago}${notaStr}`;
-            
-            // Si no pagó, el método de pago se registra como pendiente
-            const metodo = v.pago === 'No' ? 'pendiente' : v.metodo_pago;
+            const notaFinal = v.nota ? `${estadoPago} | ${v.nota}` : estadoPago;
 
-            // Insertar en Flujo de Caja
-            const resCaja = await client.query(
-                `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) VALUES ($1, $2, $3, $4) RETURNING id`,
-                ['venta_merch', total, metodo, desc]
-            );
-
-            // Insertar Detalles
             await client.query(
-                `INSERT INTO detalles_venta (transaccion_id, producto_id, cantidad, precio_unitario) VALUES ($1, $2, $3, $4)`,
-                [resCaja.rows[0].id, v.producto_id, v.cantidad, v.precio_unitario]
+                `INSERT INTO detalles_venta (transaccion_id, producto_id, cantidad, precio_unitario, costo_unitario, notas_detalle) 
+                 SELECT $1, $2, $3, $4, precio_compra, $5 
+                 FROM productos WHERE id = $2`,
+                [transaccionId, v.producto_id, v.cantidad, v.precio_unitario, notaFinal]
             );
 
-            // Descontar Inventario Real
             await client.query(
                 `UPDATE productos SET stock_disponible = stock_disponible - $1 WHERE id = $2`,
                 [v.cantidad, v.producto_id]
             );
+            
+            // Si el pago es pendiente, también creamos un registro separado en flujo_caja solo para rastrear la deuda
+            if(v.pago === 'No') {
+                const totalDeuda = v.cantidad * v.precio_unitario;
+                await client.query(
+                    `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) 
+                     VALUES ($1, $2, $3, $4)`,
+                    ['deuda_merch', totalDeuda, 'pendiente', `[Deuda - ${nombre_stand}] ${v.nombre} (${v.talla}) | ${v.nota}`]
+                );
+            }
         }
 
         await client.query('COMMIT');
@@ -201,7 +207,6 @@ exports.pagarPendiente = async (req, res) => {
     const { id } = req.params;
     const { metodo_pago } = req.body;
     try {
-        // Actualizamos el método de pago y cambiamos la etiqueta de PENDIENTE a PAGADO en la descripción
         await pool.query(
             `UPDATE flujo_caja 
              SET metodo_pago = $1, 
@@ -213,5 +218,85 @@ exports.pagarPendiente = async (req, res) => {
     } catch (error) {
         console.error('Error al saldar pendiente:', error);
         res.status(500).json({ error: 'Error al actualizar el pago' });
+    }
+};
+
+// 9. Crear un Nuevo Diseño en el Inventario (Con Subida de Imagen)
+exports.crearDiseno = async (req, res) => {
+    const { nombre, tipo, precio_venta, precio_compra, tallas, imagenBase64 } = req.body;
+    const client = await pool.connect();
+    
+    try {
+        await client.query('BEGIN');
+
+        // 1. Guardar la imagen física en la carpeta img/
+        if (imagenBase64) {
+            // Quitamos la cabecera de Base64 para quedarnos solo con los datos
+            const base64Data = imagenBase64.replace(/^data:image\/png;base64,/, "");
+            const nombreImagen = nombre.replace(/\s+/g, '') + '.png';
+            
+            // Subimos 2 niveles desde controllers (backend/controllers -> backend -> raíz -> frontend/img)
+            const imagePath = path.join(__dirname, '../../frontend/img', nombreImagen);
+            
+            // Escribimos el archivo en el disco duro
+            fs.writeFileSync(imagePath, base64Data, 'base64');
+        }
+
+        // 2. Insertar las 4 tallas en la Base de Datos
+        const tallasNombres = ['S', 'M', 'L', 'XL'];
+        for (const t of tallasNombres) {
+            const stockInicial = tallas[t] || 0;
+            await client.query(
+                `INSERT INTO productos (nombre, talla_color, precio_actual, precio_compra, tipo, stock_disponible) 
+                 VALUES ($1, $2, $3, $4, $5, $6)`,
+                [nombre, t, precio_venta, precio_compra, tipo, stockInicial]
+            );
+        }
+        
+        await client.query('COMMIT');
+        res.status(201).json({ message: 'Diseño e imagen guardados exitosamente' });
+    } catch (error) {
+        await client.query('ROLLBACK');
+        console.error('Error al crear diseño:', error);
+        res.status(500).json({ error: 'Error al registrar el nuevo diseño' });
+    } finally {
+        client.release();
+    }
+};
+
+// 10. Editar Detalles de un Diseño (Nombre, Precios, Tipo)
+exports.editarDiseno = async (req, res) => {
+    const { nombre_original } = req.params;
+    const { nombre_nuevo, tipo, precio_venta, precio_compra } = req.body;
+    
+    try {
+        await pool.query(
+            `UPDATE productos 
+             SET nombre = $1, tipo = $2, precio_actual = $3, precio_compra = $4 
+             WHERE nombre = $5`,
+            [nombre_nuevo, tipo, precio_venta, precio_compra, nombre_original]
+        );
+        res.json({ message: 'Diseño actualizado exitosamente' });
+    } catch (error) {
+        console.error('Error al editar diseño:', error);
+        res.status(500).json({ error: 'Error al actualizar el diseño' });
+    }
+};
+
+// 11. Obtener detalles de una transacción específica (Para el acordeón)
+exports.getDetallesTransaccion = async (req, res) => {
+    const { id } = req.params;
+    try {
+        const result = await pool.query(
+            `SELECT d.cantidad, d.precio_unitario, d.notas_detalle, p.nombre, p.talla_color 
+             FROM detalles_venta d 
+             JOIN productos p ON d.producto_id = p.id 
+             WHERE d.transaccion_id = $1`,
+            [id]
+        );
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Error al obtener detalles:', error);
+        res.status(500).json({ error: 'Error interno' });
     }
 };

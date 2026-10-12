@@ -53,3 +53,12 @@ CREATE TABLE detalles_venta (
     -- de la playera en 2027, tus ventas del 2026 no deben verse afectadas.
     precio_unitario DECIMAL(10, 2) NOT NULL 
 );
+
+-- 1. Alterar tabla PRODUCTOS (Agregamos Tipo y Costo actual)
+ALTER TABLE productos ADD COLUMN tipo VARCHAR(50) DEFAULT 'Playera';
+ALTER TABLE productos ADD COLUMN precio_compra DECIMAL(10, 2) DEFAULT 0.00;
+
+-- 2. Alterar tabla DETALLES_VENTA (Guardamos el Costo Histórico)
+ALTER TABLE detalles_venta ADD COLUMN costo_unitario DECIMAL(10, 2) DEFAULT 0.00;
+
+ALTER TABLE detalles_venta ADD COLUMN notas_detalle TEXT;

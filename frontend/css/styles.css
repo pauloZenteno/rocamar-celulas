@@ -64,10 +64,12 @@ body {
 }
 
 .title-gradient {
-    background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    font-weight: 900;
+    color: var(--accent); /* Rojo sólido Rocamar */
+    font-weight: 800;
+    /* Limpiamos cualquier rastro del degradado anterior */
+    background: none;
+    -webkit-background-clip: unset;
+    -webkit-text-fill-color: unset;
 }
 
 /* --- LOGOS Y MARCA --- */
@@ -495,7 +497,13 @@ body {
 
 /* --- DISEÑO PUNTO DE VENTA Y TARJETAS MERCH --- */
 .pos-layout { display: flex; gap: 30px; align-items: flex-start; }
-.pos-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.pos-grid { 
+    flex: 1; 
+    display: grid; 
+    /* Aumentamos el tamaño mínimo de la tarjeta a 320px para que se vean grandes y alineadas */
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); 
+    gap: 30px; 
+}
 
 .merch-card {
     background: var(--surface);
@@ -506,25 +514,45 @@ body {
     transition: transform 0.2s, box-shadow 0.2s;
     display: flex;
     flex-direction: column;
+    position: relative;
 }
 .merch-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
 
 .merch-img-container {
     background: #F8FAFC;
-    height: 180px;
+    height: 240px; 
     position: relative;
     display: flex;
     justify-content: center;
     align-items: center;
-    border-bottom: none;
+    border-bottom: 1px solid var(--border);
 }
-.merch-img { max-height: 80%; max-width: 80%; object-fit: contain; }
+[data-theme="dark"] .merch-img-container { background: #071022; }
+.merch-img { max-height: 85%; max-width: 85%; object-fit: contain; }
 .merch-total-badge { position: absolute; top: 12px; right: 12px; background: #D97706; color: white; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; }
 
-.merch-info { padding: 20px; }
-.merch-title-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
-.merch-name { font-size: 1rem; font-weight: 800; color: var(--text-main); line-height: 1.2; }
-.merch-price { font-size: 1.1rem; font-weight: 800; color: var(--accent); }
+.merch-type-badge { 
+    position: absolute; 
+    top: 15px; 
+    left: 15px; 
+    background: var(--bg-body); 
+    color: var(--text-muted); 
+    padding: 6px 12px; 
+    border-radius: 8px; 
+    font-size: 0.75rem; 
+    font-weight: 800; 
+    text-transform: uppercase;
+    border: 1px solid var(--border);
+}
+
+.merch-info { padding: 25px; display: flex; flex-direction: column; gap: 15px; }
+.merch-title-row { display: flex; justify-content: space-between; align-items: flex-start; }
+.merch-name { font-size: 1.25rem; font-weight: 800; color: var(--text-main); line-height: 1.3; }
+.merch-price { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
+.merch-cost { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-align: right; }
+
+.merch-actions { display: flex; gap: 10px; margin-top: 5px; }
+.merch-actions button { flex: 1; padding: 10px; font-size: 0.85rem; }
 
 .size-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .size-box {
@@ -693,3 +721,21 @@ button.size-box:disabled { opacity: 0.4; cursor: not-allowed; background: #F1F5F
 .report-title, .rep-name { color: #0F172A !important; }
 .report-date, .rep-score-lbl { color: #94A3B8 !important; }
 .metric-pill { background: linear-gradient(135deg, #C61628 0%, #E0354A 100%) !important; color: white !important; }
+
+/* --- ESTILOS PARA FILAS DESPLEGABLES (ACORDEÓN FINANZAS) --- */
+.row-clickable { cursor: pointer; transition: background 0.2s; }
+.row-clickable:hover { background: rgba(59, 130, 246, 0.05) !important; }
+.details-row { display: none; background: #F8FAFC; border-bottom: 1px solid var(--border); }
+.details-row.open { display: table-row; }
+.details-container { padding: 20px 40px; margin: 10px 20px; background: var(--surface); border-radius: var(--radius-md); box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); border: 1px dashed var(--border); }
+.detail-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; color: var(--text-muted); }
+.detail-item:last-child { border-bottom: none; }
+.detail-item strong { color: var(--text-main); }
+.toggle-icon { transition: transform 0.3s ease; display: inline-block; }
+.open .toggle-icon { transform: rotate(180deg); }
+
+/* Adaptación Dark Mode para el desplegable */
+[data-theme="dark"] .row-clickable:hover { background: rgba(255, 107, 107, 0.05) !important; }
+[data-theme="dark"] .details-row { background: #0A1120; }
+[data-theme="dark"] .details-container { background: #111A2E; border-color: #1E2B45; }
+[data-theme="dark"] .detail-item { border-color: #1E2B45; }

@@ -29,7 +29,7 @@ function agruparProductos() {
         if (talla === 'XXL') return; // Se omite la talla XXL
 
         if (!mapa[prod.nombre]) {
-            // Genera el nombre del archivo PNG eliminando espacios
+            // Genera el nombre del archivo PNG eliminando espacios automáticamente
             const nombreImagen = prod.nombre.replace(/\s+/g, '') + '.png';
 
             mapa[prod.nombre] = {
@@ -56,19 +56,28 @@ function renderizarInventario() {
     grid.innerHTML = '';
 
     productosAgrupados.forEach(p => {
+        // Tomamos el tipo y costo del primer registro (S) como referencia del diseño global
+        const refProd = p.tallas['S'] || p.tallas['M'] || p.tallas['L'] || p.tallas['XL'];
+        const tipoStr = refProd && refProd.tipo ? refProd.tipo : 'Playera';
+        const costoStr = refProd && refProd.precio_compra ? parseFloat(refProd.precio_compra).toFixed(2) : '0.00';
+
         const div = document.createElement('div');
         div.className = 'merch-card';
         div.innerHTML = `
             <div class="merch-img-container">
-                <span class="merch-total-badge">${p.total_stock} pzas</span>
+                <span class="merch-type-badge">${tipoStr}</span>
+                <span class="merch-total-badge" style="top: 15px; right: 15px; font-size: 0.85rem; padding: 6px 14px;">${p.total_stock} pzas</span>
                 <img src="${p.imagen}" class="merch-img" alt="${p.nombre}" onerror="this.src='img/RocamarLogo.png'">
             </div>
             <div class="merch-info">
                 <div class="merch-title-row">
                     <span class="merch-name">${p.nombre}</span>
-                    <span class="merch-price">$${parseFloat(p.precio_actual).toFixed(0)}</span>
+                    <div style="text-align: right;">
+                        <div class="merch-price">$${parseFloat(p.precio_actual).toFixed(0)}</div>
+                        <div class="merch-cost">Costo: $${costoStr}</div>
+                    </div>
                 </div>
-                <div class="size-grid" style="margin-bottom: 15px;">
+                <div class="size-grid">
                     ${['S','M','L','XL'].map(t => {
                         const tData = p.tallas[t];
                         const stock = tData ? tData.stock_disponible : 0;
@@ -76,7 +85,10 @@ function renderizarInventario() {
                         return `<div class="size-box ${stockClass}"><span>${t}</span><b>${stock}</b></div>`;
                     }).join('')}
                 </div>
-                <button class="btn-secondary" style="width: 100%; padding: 8px; font-size: 0.8rem;" onclick="abrirModalStock('${p.nombre}')">Editar Stock</button>
+                <div class="merch-actions">
+                    <button class="btn-secondary" onclick="abrirModalEditarDiseno('${p.nombre}', '${tipoStr}', ${p.precio_actual}, ${costoStr})">⚙️ Ajustes</button>
+                    <button class="btn-card primary" onclick="abrirModalStock('${p.nombre}')">Editar Stock</button>
+                </div>
             </div>
         `;
         grid.appendChild(div);
@@ -137,9 +149,7 @@ window.iniciarStand = function() {
     
     document.getElementById('pos-status-text').innerHTML = `Stand Activo: <strong style="color: var(--primary);">${nombre}</strong>`;
     
-    // Muestra el botón de cerrar en el header
     document.getElementById('btn-toggle-stand').classList.remove('hidden');
-    
     document.getElementById('pos-setup').classList.add('hidden');
     document.getElementById('pos-active').classList.remove('hidden');
     
@@ -159,21 +169,20 @@ window.prepararVentaFila = function(id, nombre, talla, precio, stockMax) {
     inputCant.value = 1;
     
     document.getElementById('form-venta-fila').reset();
-    document.getElementById('fila-metodo-container').classList.remove('hidden'); // Reset estado
+    document.getElementById('fila-metodo-container').classList.remove('hidden'); 
     document.getElementById('modal-venta-fila').classList.remove('hidden');
 }
 
 window.cerrarModalVentaFila = () => document.getElementById('modal-venta-fila').classList.add('hidden');
 
-// Ocultar Método de Pago si no han pagado
 document.getElementById('fila-pago').addEventListener('change', (e) => {
     const metodoContainer = document.getElementById('fila-metodo-container');
     if (e.target.value === 'No') {
         metodoContainer.classList.add('hidden');
-        document.getElementById('fila-metodo').value = ''; // Vaciar
+        document.getElementById('fila-metodo').value = ''; 
     } else {
         metodoContainer.classList.remove('hidden');
-        document.getElementById('fila-metodo').value = 'efectivo'; // Default
+        document.getElementById('fila-metodo').value = 'efectivo'; 
     }
 });
 
@@ -188,7 +197,6 @@ document.getElementById('form-venta-fila').addEventListener('submit', (e) => {
     const pago = document.getElementById('fila-pago').value;
     const nota = document.getElementById('fila-nota').value.trim();
     
-    // El método se extrae solo si el pago es "Sí"
     const metodo = pago === 'Sí' ? document.getElementById('fila-metodo').value : 'Pendiente';
     
     const prodRef = catalogoBruto.find(p => p.id === id);
@@ -199,7 +207,7 @@ document.getElementById('form-venta-fila').addEventListener('submit', (e) => {
         cantidad: cant, metodo_pago: metodo, pago, nota
     });
 
-    prodRef.stock_disponible -= cant; // Resta local
+    prodRef.stock_disponible -= cant; 
     
     cerrarModalVentaFila();
     agruparProductos();
@@ -210,7 +218,7 @@ document.getElementById('form-venta-fila').addEventListener('submit', (e) => {
 window.eliminarFilaStand = function(index) {
     const venta = ventasStand[index];
     const prodRef = catalogoBruto.find(p => p.id === venta.producto_id);
-    if(prodRef) prodRef.stock_disponible += venta.cantidad; // Devolución local
+    if(prodRef) prodRef.stock_disponible += venta.cantidad; 
     
     ventasStand.splice(index, 1);
     agruparProductos();
@@ -290,7 +298,7 @@ function reiniciarStandUI() {
     document.getElementById('pos-setup').classList.remove('hidden');
     document.getElementById('nombre-stand').value = '';
     document.getElementById('pos-status-text').innerHTML = `Abre un stand para comenzar a registrar ventas.`;
-    document.getElementById('btn-toggle-stand').classList.add('hidden'); // Ocultar botón del header
+    document.getElementById('btn-toggle-stand').classList.add('hidden');
 }
 
 // =================================================================
@@ -426,7 +434,6 @@ document.getElementById('form-compra-proveedor').addEventListener('submit', asyn
 async function cargarFinanzas() {
     const token = localStorage.getItem('token');
     try {
-        // Cargar Historial General
         const resGeneral = await fetch(`${API_URL}/merch/finanzas`, { headers: { 'Authorization': `Bearer ${token}` } });
         const movimientos = await resGeneral.json();
         const tbody = document.getElementById('tabla-finanzas');
@@ -434,24 +441,47 @@ async function cargarFinanzas() {
         tbody.innerHTML = '';
         
         let totalIngresos = 0;
-        movimientos.forEach(mov => {
+        
+        // Filtramos para no mostrar las deudas pendientes en el historial principal
+        const movimientosLimpios = movimientos.filter(m => m.tipo_transaccion !== 'deuda_merch');
+
+        movimientosLimpios.forEach(mov => {
             totalIngresos += parseFloat(mov.monto);
             const fecha = new Date(mov.fecha).toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
             
+            // Fila Principal (Minimalista)
             const tr = document.createElement('tr');
+            tr.className = 'row-clickable';
+            tr.onclick = () => toggleDetallesTransaccion(mov.id, tr);
             tr.innerHTML = `
                 <td>${fecha}</td>
-                <td><span style="font-weight: 800;">${mov.descripcion}</span></td>
-                <td style="text-transform: capitalize;">${mov.metodo_pago}</td>
-                <td style="color: var(--primary); font-weight: 800;">$${parseFloat(mov.monto).toFixed(2)}</td>
+                <td><strong style="color: var(--text-main); font-size: 1.05rem;">${mov.descripcion}</strong></td>
+                <td style="text-transform: capitalize; color: var(--text-muted);">${mov.metodo_pago}</td>
+                <td style="font-weight: 800; font-size: 1.1rem; color: var(--text-main);">
+                    $${parseFloat(mov.monto).toFixed(2)}
+                    <span class="toggle-icon" style="margin-left: 15px; color: var(--text-muted);">▼</span>
+                </td>
             `;
             tbody.appendChild(tr);
+
+            // Fila Oculta para los Detalles
+            const trDetails = document.createElement('tr');
+            trDetails.className = 'details-row';
+            trDetails.id = `details-${mov.id}`;
+            trDetails.innerHTML = `
+                <td colspan="4" style="padding: 0;">
+                    <div class="details-container" id="content-${mov.id}">
+                        <div style="text-align: center; color: var(--text-muted); font-size: 0.85rem;">Cargando detalles...</div>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(trDetails);
         });
 
         document.getElementById('finanzas-ingresos').textContent = `$${totalIngresos.toFixed(2)}`;
-        document.getElementById('finanzas-movimientos').textContent = movimientos.length;
+        document.getElementById('finanzas-movimientos').textContent = movimientosLimpios.length;
 
-        // Cargar Pendientes de Pago
+        // Cargar Pendientes (Igual que antes)
         const resPendientes = await fetch(`${API_URL}/merch/pendientes`, { headers: { 'Authorization': `Bearer ${token}` } });
         const pendientes = await resPendientes.json();
         const tbodyPendientes = document.getElementById('tabla-pendientes');
@@ -462,14 +492,13 @@ async function cargarFinanzas() {
         } else {
             pendientes.forEach(pen => {
                 const fecha = new Date(pen.fecha).toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric' });
-                // Limpiamos la descripción visualmente para que no ensucie
                 const descLimpia = pen.descripcion.replace('- PENDIENTE', '').trim();
                 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td>${fecha}</td>
                     <td><span style="font-weight: 700;">${descLimpia}</span></td>
-                    <td style="color: #991B1B; font-weight: 800; font-size: 1.1rem;">$${parseFloat(pen.monto).toFixed(2)}</td>
+                    <td style="color: var(--accent); font-weight: 800; font-size: 1.1rem;">$${parseFloat(pen.monto).toFixed(2)}</td>
                     <td><button class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="abrirModalCobrar(${pen.id}, '${descLimpia}', ${pen.monto})">Registrar Pago</button></td>
                 `;
                 tbodyPendientes.appendChild(tr);
@@ -479,32 +508,145 @@ async function cargarFinanzas() {
     } catch (error) { console.error(error); }
 }
 
-window.abrirModalCobrar = function(id, descripcion, monto) {
-    document.getElementById('cobrar-id').value = id;
-    document.getElementById('cobrar-desc').textContent = descripcion;
-    document.getElementById('cobrar-monto').textContent = `$${parseFloat(monto).toFixed(2)}`;
-    document.getElementById('form-cobrar-pendiente').reset();
-    document.getElementById('modal-cobrar-pendiente').classList.remove('hidden');
-}
+// Nueva Función: Cargar y mostrar el acordeón
+async function toggleDetallesTransaccion(transaccionId, filaPrincipal) {
+    const rowDetails = document.getElementById(`details-${transaccionId}`);
+    const contentBox = document.getElementById(`content-${transaccionId}`);
+    const isOpen = rowDetails.classList.contains('open');
 
-window.cerrarModalCobrarPendiente = () => document.getElementById('modal-cobrar-pendiente').classList.add('hidden');
+    // Cerrar si ya está abierto
+    if (isOpen) {
+        rowDetails.classList.remove('open');
+        filaPrincipal.classList.remove('open');
+        return;
+    }
 
-document.getElementById('form-cobrar-pendiente').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const id = document.getElementById('cobrar-id').value;
-    const metodo_pago = document.getElementById('cobrar-metodo').value;
-    const token = localStorage.getItem('token');
+    // Abrir UI
+    rowDetails.classList.add('open');
+    filaPrincipal.classList.add('open');
+
+    // Solo consultar a la BD la primera vez
+    if (contentBox.getAttribute('data-loaded') === 'true') return;
 
     try {
-        const res = await fetch(`${API_URL}/merch/pendientes/${id}`, {
+        const res = await fetch(`${API_URL}/merch/transaccion/${transaccionId}`, {
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        const detalles = await res.json();
+
+        if(detalles.length === 0) {
+            contentBox.innerHTML = '<div style="text-align: center; color: var(--text-muted);">No hay detalles para esta transacción.</div>';
+            return;
+        }
+
+        let html = '<div style="margin-bottom: 10px; font-size: 0.85rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">Desglose de la Sesión</div>';
+        
+        detalles.forEach(d => {
+            const subtotal = d.cantidad * d.precio_unitario;
+            const notaHtml = d.notas_detalle && d.notas_detalle !== 'PAGADO' ? `<span style="display: block; font-size: 0.8rem; color: var(--accent); margin-top: 4px;">${d.notas_detalle}</span>` : '';
+            
+            html += `
+                <div class="detail-item">
+                    <div style="flex: 2;"><strong>${d.cantidad}x ${d.nombre}</strong> (Talla: ${d.talla_color}) ${notaHtml}</div>
+                    <div style="flex: 1; text-align: right;">$${parseFloat(d.precio_unitario).toFixed(2)} c/u</div>
+                    <div style="flex: 1; text-align: right;"><strong>$${subtotal.toFixed(2)}</strong></div>
+                </div>
+            `;
+        });
+
+        contentBox.innerHTML = html;
+        contentBox.setAttribute('data-loaded', 'true');
+
+    } catch (err) {
+        contentBox.innerHTML = '<div style="text-align: center; color: var(--accent);">Error al cargar los detalles.</div>';
+    }
+}
+
+// =================================================================
+// 6. CREACIÓN Y EDICIÓN DE DISEÑOS (Metadatos e Imagen)
+// =================================================================
+
+window.abrirModalNuevoDiseno = () => {
+    document.getElementById('form-nuevo-diseno').reset();
+    document.getElementById('nd-imagen-text').textContent = 'Toca para subir la imagen (PNG)';
+    document.getElementById('nd-imagen-text').style.color = 'var(--text-main)';
+    document.getElementById('modal-nuevo-diseno').classList.remove('hidden');
+};
+window.cerrarModalNuevoDiseno = () => document.getElementById('modal-nuevo-diseno').classList.add('hidden');
+
+document.getElementById('form-nuevo-diseno').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const fileInput = document.getElementById('nd-imagen');
+    if(!fileInput.files[0]) return alert('Debes seleccionar una imagen PNG.');
+
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+
+    // Cuando el navegador termine de leer la imagen, ejecutamos el guardado
+    reader.onloadend = async function() {
+        const payload = {
+            nombre: document.getElementById('nd-nombre').value,
+            tipo: document.getElementById('nd-tipo').value,
+            precio_compra: document.getElementById('nd-costo').value,
+            precio_venta: document.getElementById('nd-precio').value,
+            imagenBase64: reader.result, // Mandamos la imagen convertida a texto
+            tallas: {
+                'S': parseInt(document.getElementById('nd-s').value),
+                'M': parseInt(document.getElementById('nd-m').value),
+                'L': parseInt(document.getElementById('nd-l').value),
+                'XL': parseInt(document.getElementById('nd-xl').value)
+            }
+        };
+
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`${API_URL}/merch/disenos`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error('Error al guardar diseño');
+            
+            cerrarModalNuevoDiseno();
+            await cargarMerch();
+            alert('¡Diseño e imagen guardados exitosamente!');
+        } catch(err) { alert(err.message); }
+    };
+
+    // Le decimos al navegador que lea la imagen como Base64
+    reader.readAsDataURL(file);
+});
+
+window.abrirModalEditarDiseno = (nombre, tipo, precio, costo) => {
+    document.getElementById('ed-nombre-original').value = nombre;
+    document.getElementById('ed-nombre').value = nombre;
+    document.getElementById('ed-tipo').value = tipo;
+    document.getElementById('ed-precio').value = precio;
+    document.getElementById('ed-costo').value = costo;
+    document.getElementById('modal-editar-diseno').classList.remove('hidden');
+};
+window.cerrarModalEditarDiseno = () => document.getElementById('modal-editar-diseno').classList.add('hidden');
+
+document.getElementById('form-editar-diseno').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const original = document.getElementById('ed-nombre-original').value;
+    const payload = {
+        nombre_nuevo: document.getElementById('ed-nombre').value,
+        tipo: document.getElementById('ed-tipo').value,
+        precio_compra: document.getElementById('ed-costo').value,
+        precio_venta: document.getElementById('ed-precio').value
+    };
+
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`${API_URL}/merch/disenos/${encodeURIComponent(original)}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify({ metodo_pago })
+            body: JSON.stringify(payload)
         });
-        if(!res.ok) throw new Error('Error al registrar el pago');
-        
-        cerrarModalCobrarPendiente();
-        alert('Pago saldado correctamente.');
-        cargarFinanzas(); // Actualiza la tabla de deudas e historial
-    } catch(error) { alert(error.message); }
+        if (!res.ok) throw new Error('Error al actualizar diseño');
+        cerrarModalEditarDiseno();
+        await cargarMerch();
+    } catch(err) { alert(err.message); }
 });

@@ -102,15 +102,25 @@
             
             <!-- MÓDULO 1: CÉLULAS -->
             <section id="modulo-celulas" class="modulo active">
-                <header class="modulo-header">
+                
+                <!-- ENCABEZADO MODIFICADO: Título a la izquierda, Botones a la derecha -->
+                <header class="modulo-header" style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
                         <h1 class="modern-title">Gestión de <span class="font-cursive">Células</span></h1>
                         <p style="font-family: 'Montserrat', sans-serif; color: var(--text-muted); margin-top: 4px;">Monitorea el progreso y registra asistencias semanales.</p>
                     </div>
+                    <div class="action-buttons" style="margin-left: 0;">
+                        <button onclick="generarReporteGlobal()" class="btn-secondary" style="display: flex; align-items: center; gap: 8px;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Reporte Global
+                        </button>
+                        <button id="open-modal-btn" class="btn-primary">+ Nueva Célula</button>
+                    </div>
                 </header>
 
                 <div class="modulo-body">
-                    <div class="controls-bar">
+                    <!-- BARRA DE FILTROS LIMPIA: Alineada simétricamente sobre las tarjetas -->
+                    <div class="controls-bar" style="margin-bottom: 30px;">
                         <div class="search-container">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" id="search-input" class="search-input" placeholder="Buscar por nombre...">
@@ -123,14 +133,6 @@
                             <option value="antiguos">Más antiguos primero</option>
                             <option value="reuniones">Por núm. de reuniones</option>
                         </select>
-                        
-                        <div class="action-buttons">
-                            <button onclick="generarReporteGlobal()" class="btn-secondary" style="display: flex; align-items: center; gap: 8px;">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                Reporte Global
-                            </button>
-                            <button id="open-modal-btn" class="btn-primary">+ Nueva Célula</button>
-                        </div>
                     </div>
                     <div id="celulas-grid" class="grid-layout"></div>
                 </div>
@@ -200,9 +202,12 @@
                 <header class="modulo-header" style="display: flex; justify-content: space-between; align-items: center;">
                     <div>
                         <h1 class="modern-title">Inventario de <span class="title-gradient">Mercancía</span></h1>
-                        <p style="color: var(--text-muted); margin-top: 4px;">Administra el catálogo y el stock disponible.</p>
+                        <p style="color: var(--text-muted); margin-top: 4px;">Administra el catálogo, tipos de producto y utilidades.</p>
                     </div>
-                    <button class="btn-primary" onclick="abrirModalCompra()">+ Registrar Compra</button>
+                    <div style="display: flex; gap: 15px;">
+                        <button class="btn-secondary" onclick="abrirModalNuevoDiseno()">+ Nuevo Diseño</button>
+                        <button class="btn-primary" onclick="abrirModalCompra()">+ Registrar Compra</button>
+                    </div>
                 </header>
                 <div class="modulo-body">
                     <div id="inventario-grid" class="pos-grid"></div>
@@ -476,8 +481,110 @@
                 <ul id="report-list" class="report-list"></ul>
             </div>
             <div class="report-footer">
-                Generado automáticamente • Panel Oficial Rocamar
+                Mesa Células 2026-2027 | <span class="font-cursive">Rocamar</span>
             </div>
+        </div>
+    </div>
+    <!-- Modal: Nuevo Diseño -->
+    <!-- Modal: Nuevo Diseño con Subida de Imagen -->
+    <div id="modal-nuevo-diseno" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3>Nuevo diseño</h3>
+                <button onclick="cerrarModalNuevoDiseno()" class="btn-close">&times;</button>
+            </div>
+            
+            <form id="form-nuevo-diseno">
+                <!-- Zona de carga de imagen -->
+                <div style="background: var(--bg-body); border: 2px dashed var(--border); border-radius: var(--radius-md); padding: 30px; text-align: center; margin-bottom: 25px;">
+                    <label for="nd-imagen" style="cursor: pointer; display: block;">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 10px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        <br>
+                        <span id="nd-imagen-text" style="font-weight: 700; color: var(--text-main);">Toca para subir la imagen (PNG)</span>
+                    </label>
+                    <input type="file" id="nd-imagen" accept="image/png" style="display: none;" required onchange="document.getElementById('nd-imagen-text').textContent = this.files[0].name; document.getElementById('nd-imagen-text').style.color = 'var(--accent)';">
+                </div>
+
+                <div class="input-group" style="margin-bottom: 20px;">
+                    <label>NOMBRE DEL DISEÑO</label>
+                    <input type="text" id="nd-nombre" placeholder="Ej. Roca y Mar Azul" required>
+                </div>
+                
+                <div style="display: flex; gap: 15px; margin-bottom: 20px;">
+                    <div class="input-group" style="flex: 1;">
+                        <label>TIPO</label>
+                        <select id="nd-tipo" required>
+                            <option value="Playera">Playera</option>
+                            <option value="Gorra">Gorra</option>
+                            <option value="Hoodie">Hoodie</option>
+                            <option value="Taza">Taza</option>
+                            <option value="Accesorio">Accesorio</option>
+                        </select>
+                    </div>
+                    <div class="input-group" style="flex: 1;">
+                        <label>PRECIO COMPRA (Costo)</label>
+                        <input type="number" id="nd-costo" placeholder="0.00" step="0.01" required>
+                    </div>
+                    <div class="input-group" style="flex: 1;">
+                        <label>PRECIO VENTA ($)</label>
+                        <input type="number" id="nd-precio" placeholder="0.00" step="0.01" required>
+                    </div>
+                </div>
+
+                <label style="display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-bottom: 10px;">STOCK INICIAL POR TALLAS</label>
+                <div class="size-grid" style="margin-bottom: 30px;">
+                    <div style="text-align: center;"><label style="font-weight: 800; color: var(--text-main);">S</label><input type="number" id="nd-s" value="0" min="0" class="search-input" style="padding: 10px; text-align: center;"></div>
+                    <div style="text-align: center;"><label style="font-weight: 800; color: var(--text-main);">M</label><input type="number" id="nd-m" value="0" min="0" class="search-input" style="padding: 10px; text-align: center;"></div>
+                    <div style="text-align: center;"><label style="font-weight: 800; color: var(--text-main);">L</label><input type="number" id="nd-l" value="0" min="0" class="search-input" style="padding: 10px; text-align: center;"></div>
+                    <div style="text-align: center;"><label style="font-weight: 800; color: var(--text-main);">XL</label><input type="number" id="nd-xl" value="0" min="0" class="search-input" style="padding: 10px; text-align: center;"></div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" onclick="cerrarModalNuevoDiseno()" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-primary">Guardar Diseño</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Editar Metadatos del Diseño -->
+    <div id="modal-editar-diseno" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Editar Diseño</h3>
+                <button onclick="cerrarModalEditarDiseno()" class="btn-close">&times;</button>
+            </div>
+            <form id="form-editar-diseno">
+                <input type="hidden" id="ed-nombre-original">
+                <div class="input-group">
+                    <label>Nombre del Diseño</label>
+                    <input type="text" id="ed-nombre" required>
+                </div>
+                <div class="input-group">
+                    <label>Tipo de Producto</label>
+                    <select id="ed-tipo" required>
+                        <option value="Playera">Playera</option>
+                        <option value="Gorra">Gorra</option>
+                        <option value="Hoodie">Hoodie</option>
+                        <option value="Taza">Taza</option>
+                        <option value="Accesorio">Accesorio</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 15px; margin-bottom: 25px;">
+                    <div class="input-group" style="flex: 1;">
+                        <label>Precio Compra (Costo)</label>
+                        <input type="number" id="ed-costo" step="0.01" required>
+                    </div>
+                    <div class="input-group" style="flex: 1;">
+                        <label>Precio Venta</label>
+                        <input type="number" id="ed-precio" step="0.01" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" onclick="cerrarModalEditarDiseno()" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-primary">Guardar Cambios</button>
+                </div>
+            </form>
         </div>
     </div>
 

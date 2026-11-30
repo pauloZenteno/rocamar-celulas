@@ -27,11 +27,11 @@ const obtenerCelulas = async (req, res) => {
     }
 };
 
-// Función 2: Crear una nueva célula y registrar su primera reunión (La nueva)
+// Función 2: Crear una nueva célula (Con reunión opcional inicial)
 const crearCelulaConReunion = async (req, res) => {
     const { auxiliar_id, periodo_formacion, fecha } = req.body;
 
-    if (!auxiliar_id || !periodo_formacion || !fecha) {
+    if (!auxiliar_id || !periodo_formacion) {
         return res.status(400).json({ error: 'Faltan datos obligatorios' });
     }
 
@@ -46,11 +46,13 @@ const crearCelulaConReunion = async (req, res) => {
         );
         const nuevaCelula = celulaResult.rows[0];
 
-        // 2. Registrar automáticamente la primera reunión
-        await client.query(
-            'INSERT INTO reuniones (celula_id, fecha) VALUES ($1, $2)',
-            [nuevaCelula.id, fecha]
-        );
+        // 2. Registrar automáticamente la primera reunión (SOLO SI SE ENVIÓ UNA FECHA)
+        if (fecha) {
+            await client.query(
+                'INSERT INTO reuniones (celula_id, fecha) VALUES ($1, $2)',
+                [nuevaCelula.id, fecha]
+            );
+        }
 
         await client.query('COMMIT');
         res.status(201).json({ mensaje: 'Célula creada exitosamente', celula: nuevaCelula });

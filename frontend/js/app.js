@@ -305,10 +305,18 @@ formNuevaCelula.addEventListener('submit', async (e) => {
     e.preventDefault();
     const auxiliar_id = auxiliarSelect.value;
     const periodo_formacion = `${document.getElementById('mes-select').value}-${document.getElementById('anio-select').value}`;
-    const fecha = document.getElementById('fecha-inicial-input').value;
+    const fecha = document.getElementById('fecha-inicial-input').value; // Ahora es opcional en el HTML
     const token = localStorage.getItem('token');
+    
+    // Si el usuario no selecciona fecha, enviamos null para que el backend solo cree la célula
+    const payload = { auxiliar_id, periodo_formacion, fecha: fecha ? fecha : null };
+
     try {
-        const response = await fetch(`${API_URL}/dashboard/celulas`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ auxiliar_id, periodo_formacion, fecha }) });
+        const response = await fetch(`${API_URL}/dashboard/celulas`, { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, 
+            body: JSON.stringify(payload) 
+        });
         if (!response.ok) throw new Error('Error al crear la célula');
         cerrarModal();
         cargarCelulas(); 

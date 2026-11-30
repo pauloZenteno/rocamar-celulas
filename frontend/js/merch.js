@@ -26,10 +26,9 @@ function agruparProductos() {
 
     catalogoBruto.forEach(prod => {
         const talla = prod.talla_color.toUpperCase();
-        if (talla === 'XXL') return; // Se omite la talla XXL
+        if (talla === 'XXL') return;
 
         if (!mapa[prod.nombre]) {
-            // Genera el nombre del archivo PNG eliminando espacios automáticamente
             const nombreImagen = prod.nombre.replace(/\s+/g, '') + '.png';
 
             mapa[prod.nombre] = {
@@ -56,7 +55,6 @@ function renderizarInventario() {
     grid.innerHTML = '';
 
     productosAgrupados.forEach(p => {
-        // Tomamos el tipo y costo del primer registro (S) como referencia del diseño global
         const refProd = p.tallas['S'] || p.tallas['M'] || p.tallas['L'] || p.tallas['XL'];
         const tipoStr = refProd && refProd.tipo ? refProd.tipo : 'Playera';
         const costoStr = refProd && refProd.precio_compra ? parseFloat(refProd.precio_compra).toFixed(2) : '0.00';
@@ -440,26 +438,36 @@ async function cargarFinanzas() {
         if(!tbody) return;
         tbody.innerHTML = '';
         
-        let totalIngresos = 0;
+        let balanceTotal = 0, totalEfectivo = 0, totalTransf = 0;
         
         // Filtramos para no mostrar las deudas pendientes en el historial principal
         const movimientosLimpios = movimientos.filter(m => m.tipo_transaccion !== 'deuda_merch');
 
         movimientosLimpios.forEach(mov => {
-            totalIngresos += parseFloat(mov.monto);
+            const montoNum = parseFloat(mov.monto);
+            balanceTotal += montoNum;
+            
+            // Calculamos el desglose de efectivo vs transferencia
+            if (mov.metodo_pago === 'efectivo') totalEfectivo += montoNum;
+            if (mov.metodo_pago === 'transferencia' || mov.metodo_pago === 'tarjeta') totalTransf += montoNum;
+
             const fecha = new Date(mov.fecha).toLocaleDateString('es-MX', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
             
-            // Fila Principal (Minimalista)
+            // Fila Principal con white-space: nowrap para evitar saltos de línea en la flecha
             const tr = document.createElement('tr');
             tr.className = 'row-clickable';
             tr.onclick = () => toggleDetallesTransaccion(mov.id, tr);
+            
+            // Damos color rojo a los gastos y verde/normal a los ingresos
+            const colorMonto = montoNum < 0 ? 'var(--accent)' : 'var(--text-main)';
+
             tr.innerHTML = `
                 <td>${fecha}</td>
                 <td><strong style="color: var(--text-main); font-size: 1.05rem;">${mov.descripcion}</strong></td>
                 <td style="text-transform: capitalize; color: var(--text-muted);">${mov.metodo_pago}</td>
-                <td style="font-weight: 800; font-size: 1.1rem; color: var(--text-main);">
-                    $${parseFloat(mov.monto).toFixed(2)}
-                    <span class="toggle-icon" style="margin-left: 15px; color: var(--text-muted);">▼</span>
+                <td style="font-weight: 800; font-size: 1.1rem; color: ${colorMonto}; white-space: nowrap; text-align: right; min-width: 120px;">
+                    $${Math.abs(montoNum).toFixed(2)}
+                    <span class="toggle-icon" style="margin-left: 10px; color: var(--text-muted); display: inline-block;">▼</span>
                 </td>
             `;
             tbody.appendChild(tr);
@@ -478,10 +486,12 @@ async function cargarFinanzas() {
             tbody.appendChild(trDetails);
         });
 
-        document.getElementById('finanzas-ingresos').textContent = `$${totalIngresos.toFixed(2)}`;
-        document.getElementById('finanzas-movimientos').textContent = movimientosLimpios.length;
+        // Actualizar las tarjetas de desglose
+        document.getElementById('finanzas-total').textContent = `$${balanceTotal.toFixed(2)}`;
+        document.getElementById('finanzas-efectivo').textContent = `$${totalEfectivo.toFixed(2)}`;
+        document.getElementById('finanzas-transferencia').textContent = `$${totalTransf.toFixed(2)}`;
 
-        // Cargar Pendientes (Igual que antes)
+        // Cargar Pendientes de Pago
         const resPendientes = await fetch(`${API_URL}/merch/pendientes`, { headers: { 'Authorization': `Bearer ${token}` } });
         const pendientes = await resPendientes.json();
         const tbodyPendientes = document.getElementById('tabla-pendientes');
@@ -498,8 +508,8 @@ async function cargarFinanzas() {
                 tr.innerHTML = `
                     <td>${fecha}</td>
                     <td><span style="font-weight: 700;">${descLimpia}</span></td>
-                    <td style="color: var(--accent); font-weight: 800; font-size: 1.1rem;">$${parseFloat(pen.monto).toFixed(2)}</td>
-                    <td><button class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="abrirModalCobrar(${pen.id}, '${descLimpia}', ${pen.monto})">Registrar Pago</button></td>
+                    <td style="color: var(--accent); font-weight: 800; font-size: 1.1rem; white-space: nowrap;">$${parseFloat(pen.monto).toFixed(2)}</td>
+                    <td><button type="button" class="btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="abrirModalCobrar(${pen.id}, '${descLimpia.replace(/'/g, "\\'")}', ${pen.monto})">Registrar Pago</button></td>
                 `;
                 tbodyPendientes.appendChild(tr);
             });
@@ -508,24 +518,20 @@ async function cargarFinanzas() {
     } catch (error) { console.error(error); }
 }
 
-// Nueva Función: Cargar y mostrar el acordeón
 async function toggleDetallesTransaccion(transaccionId, filaPrincipal) {
     const rowDetails = document.getElementById(`details-${transaccionId}`);
     const contentBox = document.getElementById(`content-${transaccionId}`);
     const isOpen = rowDetails.classList.contains('open');
 
-    // Cerrar si ya está abierto
     if (isOpen) {
         rowDetails.classList.remove('open');
         filaPrincipal.classList.remove('open');
         return;
     }
 
-    // Abrir UI
     rowDetails.classList.add('open');
     filaPrincipal.classList.add('open');
 
-    // Solo consultar a la BD la primera vez
     if (contentBox.getAttribute('data-loaded') === 'true') return;
 
     try {
@@ -535,7 +541,7 @@ async function toggleDetallesTransaccion(transaccionId, filaPrincipal) {
         const detalles = await res.json();
 
         if(detalles.length === 0) {
-            contentBox.innerHTML = '<div style="text-align: center; color: var(--text-muted);">No hay detalles para esta transacción.</div>';
+            contentBox.innerHTML = '<div style="text-align: center; color: var(--text-muted);">Este es un movimiento manual o traspaso sin detalles de inventario.</div>';
             return;
         }
 
@@ -562,6 +568,82 @@ async function toggleDetallesTransaccion(transaccionId, filaPrincipal) {
     }
 }
 
+// Funciones para Cobrar Pendientes
+window.abrirModalCobrar = function(id, descripcion, monto) {
+    document.getElementById('cobrar-id').value = id;
+    document.getElementById('cobrar-desc').textContent = descripcion;
+    document.getElementById('cobrar-monto').textContent = `$${parseFloat(monto).toFixed(2)}`;
+    document.getElementById('form-cobrar-pendiente').reset();
+    document.getElementById('modal-cobrar-pendiente').classList.remove('hidden');
+}
+
+window.cerrarModalCobrarPendiente = () => document.getElementById('modal-cobrar-pendiente').classList.add('hidden');
+
+document.getElementById('form-cobrar-pendiente').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('cobrar-id').value;
+    const metodo_pago = document.getElementById('cobrar-metodo').value;
+    const token = localStorage.getItem('token');
+
+    try {
+        const res = await fetch(`${API_URL}/merch/pendientes/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ metodo_pago })
+        });
+        if(!res.ok) throw new Error('Error al registrar el pago en el servidor.');
+        
+        cerrarModalCobrarPendiente();
+        alert('Pago saldado correctamente. Se ha sumado a tu flujo de caja.');
+        await cargarFinanzas(); 
+    } catch(error) { alert(error.message); }
+});
+
+// Funciones para Nuevo Movimiento Manual y Traspasos
+window.abrirModalMovimiento = () => {
+    document.getElementById('form-movimiento').reset();
+    toggleMetodoPagoMov();
+    document.getElementById('modal-movimiento').classList.remove('hidden');
+};
+window.cerrarModalMovimiento = () => document.getElementById('modal-movimiento').classList.add('hidden');
+
+window.toggleMetodoPagoMov = function() {
+    const tipo = document.getElementById('mov-tipo').value;
+    const container = document.getElementById('mov-metodo-container');
+    
+    // Si es un traspaso, ocultamos el selector de método porque el backend lo hace automático
+    if (tipo.includes('traspaso')) {
+        container.classList.add('hidden');
+        document.getElementById('mov-metodo').removeAttribute('required');
+    } else {
+        container.classList.remove('hidden');
+        document.getElementById('mov-metodo').setAttribute('required', 'true');
+    }
+}
+
+document.getElementById('form-movimiento').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const payload = {
+        tipo: document.getElementById('mov-tipo').value,
+        monto: parseFloat(document.getElementById('mov-monto').value),
+        metodo: document.getElementById('mov-metodo').value,
+        descripcion: document.getElementById('mov-desc').value.trim()
+    };
+
+    try {
+        const res = await fetch(`${API_URL}/merch/movimiento`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('Error al guardar el movimiento');
+        
+        cerrarModalMovimiento();
+        await cargarFinanzas();
+        alert('Movimiento registrado exitosamente en el historial.');
+    } catch(err) { alert(err.message); }
+});
+
 // =================================================================
 // 6. CREACIÓN Y EDICIÓN DE DISEÑOS (Metadatos e Imagen)
 // =================================================================
@@ -583,14 +665,13 @@ document.getElementById('form-nuevo-diseno').addEventListener('submit', async (e
     const file = fileInput.files[0];
     const reader = new FileReader();
 
-    // Cuando el navegador termine de leer la imagen, ejecutamos el guardado
     reader.onloadend = async function() {
         const payload = {
             nombre: document.getElementById('nd-nombre').value,
             tipo: document.getElementById('nd-tipo').value,
             precio_compra: document.getElementById('nd-costo').value,
             precio_venta: document.getElementById('nd-precio').value,
-            imagenBase64: reader.result, // Mandamos la imagen convertida a texto
+            imagenBase64: reader.result, 
             tallas: {
                 'S': parseInt(document.getElementById('nd-s').value),
                 'M': parseInt(document.getElementById('nd-m').value),
@@ -614,7 +695,6 @@ document.getElementById('form-nuevo-diseno').addEventListener('submit', async (e
         } catch(err) { alert(err.message); }
     };
 
-    // Le decimos al navegador que lea la imagen como Base64
     reader.readAsDataURL(file);
 });
 

@@ -129,7 +129,7 @@ exports.registrarCompra = async (req, res) => {
     }
 };
 
-// 6. Cierre de Stand (Corte de Caja Masivo con Diseño Limpio)
+// 6. Cierre de Stand (Contabilidad Perfecta Separada)
 exports.registrarCorteCaja = async (req, res) => {
     const { nombre_stand, ventas } = req.body;
     if (!ventas || ventas.length === 0) return res.status(400).json({ error: 'El stand no tiene ventas' });
@@ -138,46 +138,48 @@ exports.registrarCorteCaja = async (req, res) => {
     try {
         await client.query('BEGIN');
 
-        // 1. Calcular el Total Global del Stand (Solo cobrado, lo pendiente va aparte si quieres, o todo junto)
-        // Para mantenerlo limpio, registraremos TODO el valor del stand en un solo movimiento.
-        let totalStand = 0;
-        ventas.forEach(v => totalStand += (v.cantidad * v.precio_unitario));
+        // Separamos las ventas para crear registros maestros exactos
+        const ventasEfectivo = ventas.filter(v => v.pago === 'Sí' && v.metodo_pago === 'efectivo');
+        const ventasTransf = ventas.filter(v => v.pago === 'Sí' && (v.metodo_pago === 'transferencia' || v.metodo_pago === 'tarjeta'));
+        const ventasPendientes = ventas.filter(v => v.pago === 'No');
 
-        // 2. Insertar UN SOLO registro maestro en el Flujo de Caja
-        const resCaja = await client.query(
-            `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) 
-             VALUES ($1, $2, $3, $4) RETURNING id`,
-            ['venta_merch', totalStand, 'mixto', nombre_stand] // El nombre del stand queda limpio
-        );
-        
-        const transaccionId = resCaja.rows[0].id;
-
-        // 3. Insertar el desglose en detalles_venta y descontar stock
-        for (const v of ventas) {
-            const estadoPago = v.pago === 'No' ? 'PENDIENTE' : 'PAGADO';
-            const notaFinal = v.nota ? `${estadoPago} | ${v.nota}` : estadoPago;
-
-            await client.query(
-                `INSERT INTO detalles_venta (transaccion_id, producto_id, cantidad, precio_unitario, costo_unitario, notas_detalle) 
-                 SELECT $1, $2, $3, $4, precio_compra, $5 
-                 FROM productos WHERE id = $2`,
-                [transaccionId, v.producto_id, v.cantidad, v.precio_unitario, notaFinal]
-            );
-
-            await client.query(
-                `UPDATE productos SET stock_disponible = stock_disponible - $1 WHERE id = $2`,
-                [v.cantidad, v.producto_id]
-            );
+        // Función interna para registrar bloques consolidados
+        const registrarBloque = async (listaVentas, metodo, sufijoDesc) => {
+            if (listaVentas.length === 0) return;
             
-            // Si el pago es pendiente, también creamos un registro separado en flujo_caja solo para rastrear la deuda
-            if(v.pago === 'No') {
-                const totalDeuda = v.cantidad * v.precio_unitario;
+            const total = listaVentas.reduce((sum, v) => sum + (v.cantidad * v.precio_unitario), 0);
+            
+            const resCaja = await client.query(
+                `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) 
+                 VALUES ($1, $2, $3, $4) RETURNING id`,
+                ['venta_merch', total, metodo, `[Stand: ${nombre_stand}]${sufijoDesc}`]
+            );
+            const transaccionId = resCaja.rows[0].id;
+
+            for (const v of listaVentas) {
+                const notaFinal = v.nota ? `PAGADO | ${v.nota}` : 'PAGADO';
                 await client.query(
-                    `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) 
-                     VALUES ($1, $2, $3, $4)`,
-                    ['deuda_merch', totalDeuda, 'pendiente', `[Deuda - ${nombre_stand}] ${v.nombre} (${v.talla}) | ${v.nota}`]
+                    `INSERT INTO detalles_venta (transaccion_id, producto_id, cantidad, precio_unitario, costo_unitario, notas_detalle) 
+                     SELECT $1, $2, $3, $4, precio_compra, $5 FROM productos WHERE id = $2`,
+                    [transaccionId, v.producto_id, v.cantidad, v.precio_unitario, notaFinal]
                 );
+                await client.query(`UPDATE productos SET stock_disponible = stock_disponible - $1 WHERE id = $2`, [v.cantidad, v.producto_id]);
             }
+        };
+
+        // Guardamos los bloques (Efectivo y Transferencia sumarán exactamente en tus tarjetas)
+        await registrarBloque(ventasEfectivo, 'efectivo', ' - Ingresos en Efectivo');
+        await registrarBloque(ventasTransf, 'transferencia', ' - Ingresos por Transferencia');
+
+        // Las deudas se guardan independientes para Cuentas por Cobrar
+        for (const v of ventasPendientes) {
+            const totalDeuda = v.cantidad * v.precio_unitario;
+            await client.query(
+                `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) 
+                 VALUES ($1, $2, $3, $4)`,
+                ['deuda_merch', totalDeuda, 'pendiente', `[Deuda - ${nombre_stand}] ${v.nombre} (${v.talla}) | ${v.nota}`]
+            );
+            await client.query(`UPDATE productos SET stock_disponible = stock_disponible - $1 WHERE id = $2`, [v.cantidad, v.producto_id]);
         }
 
         await client.query('COMMIT');
@@ -229,20 +231,13 @@ exports.crearDiseno = async (req, res) => {
     try {
         await client.query('BEGIN');
 
-        // 1. Guardar la imagen física en la carpeta img/
         if (imagenBase64) {
-            // Quitamos la cabecera de Base64 para quedarnos solo con los datos
             const base64Data = imagenBase64.replace(/^data:image\/png;base64,/, "");
             const nombreImagen = nombre.replace(/\s+/g, '') + '.png';
-            
-            // Subimos 2 niveles desde controllers (backend/controllers -> backend -> raíz -> frontend/img)
             const imagePath = path.join(__dirname, '../../frontend/img', nombreImagen);
-            
-            // Escribimos el archivo en el disco duro
             fs.writeFileSync(imagePath, base64Data, 'base64');
         }
 
-        // 2. Insertar las 4 tallas en la Base de Datos
         const tallasNombres = ['S', 'M', 'L', 'XL'];
         for (const t of tallasNombres) {
             const stockInicial = tallas[t] || 0;
@@ -298,5 +293,46 @@ exports.getDetallesTransaccion = async (req, res) => {
     } catch (error) {
         console.error('Error al obtener detalles:', error);
         res.status(500).json({ error: 'Error interno' });
+    }
+};
+
+// 12. Registrar Movimiento Manual (Gastos, Donaciones, Ingresos Extra y Traspasos)
+exports.registrarMovimientoManual = async (req, res) => {
+    const { tipo, monto, metodo, descripcion } = req.body;
+    const client = await pool.connect();
+    
+    try {
+        await client.query('BEGIN');
+        
+        if (tipo === 'traspaso_banco') {
+            // Saco efectivo de la caja física, lo meto a transferencia
+            await client.query(`INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) VALUES ($1, $2, $3, $4)`,
+                ['traspaso', -Math.abs(monto), 'efectivo', `[Traspaso a Banco] ${descripcion}`]);
+            await client.query(`INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) VALUES ($1, $2, $3, $4)`,
+                ['traspaso', Math.abs(monto), 'transferencia', `[Depósito de Caja] ${descripcion}`]);
+        } else if (tipo === 'traspaso_efectivo') {
+            // Saco transferencia del banco, lo meto a la caja física
+            await client.query(`INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) VALUES ($1, $2, $3, $4)`,
+                ['traspaso', -Math.abs(monto), 'transferencia', `[Retiro de Banco] ${descripcion}`]);
+            await client.query(`INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) VALUES ($1, $2, $3, $4)`,
+                ['traspaso', Math.abs(monto), 'efectivo', `[Ingreso a Caja Física] ${descripcion}`]);
+        } else {
+            // Gasto o Ingreso Normal
+            const valorFinal = tipo === 'gasto' ? -Math.abs(monto) : Math.abs(monto);
+            const tipoTransaccion = tipo === 'gasto' ? 'gasto_evento' : 'ingreso_extra';
+            await client.query(
+                `INSERT INTO flujo_caja (tipo_transaccion, monto, metodo_pago, descripcion) VALUES ($1, $2, $3, $4)`,
+                [tipoTransaccion, valorFinal, metodo, descripcion]
+            );
+        }
+        
+        await client.query('COMMIT');
+        res.status(201).json({ message: 'Movimiento registrado correctamente' });
+    } catch (error) {
+        await client.query('ROLLBACK');
+        console.error('Error al registrar movimiento:', error);
+        res.status(500).json({ error: 'Error al registrar el movimiento' });
+    } finally {
+        client.release();
     }
 };
